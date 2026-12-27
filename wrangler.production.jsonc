@@ -1,0 +1,46 @@
+{
+  // Standalone Cloudflare Workers production config for INSPIRE HOMESTAY & COFFEE.
+  // Keep this file separate from Vite local dev (which generates dist/server/wrangler.json).
+  // See docs/product/CLOUDFLARE_DEPLOY.md for step-by-step setup & safe migration.
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Replace this placeholder before creating/using the dedicated Worker.
+  "name": "inspire-homestay-REPLACE_ME",
+  "main": "./dist/server/index.js",
+  "compatibility_date": "2026-05-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist/client"
+  },
+  "observability": {
+    "enabled": true
+  },
+  // 1. Replace database_id with the UUID returned by:
+  //    npx.cmd wrangler d1 create inspire-homestay-db
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "inspire-homestay-db",
+      "database_id": "REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID",
+      "migrations_dir": "./drizzle"
+    }
+  ],
+  // 2. R2 is not yet enabled on this Cloudflare account (code 10042).
+  //    Enable R2 in Cloudflare Dashboard, create `inspire-homestay-r2` (keep Public Access OFF),
+  //    then uncomment the block below and re-deploy to enable CCCD/receipt & room photo uploads.
+  // "r2_buckets": [
+  //   {
+  //     "binding": "BUCKET",
+  //     "bucket_name": "inspire-homestay-r2"
+  //   }
+  // ],
+  // 3. Standalone Workers security defaults:
+  //    Do NOT enable TRUST_CHATGPT_SITES_AUTH on standalone Workers.
+  "vars": {
+    "TRUST_CHATGPT_SITES_AUTH": "false"
+  }
+  // 4. Add routes only for a new, separately owned domain or subdomain:
+  // "routes": [
+  //   { "pattern": "REPLACE_WITH_NEW_DOMAIN", "custom_domain": true },
+  //   { "pattern": "REPLACE_WITH_NEW_WWW_DOMAIN", "custom_domain": true }
+  // ]
+}
