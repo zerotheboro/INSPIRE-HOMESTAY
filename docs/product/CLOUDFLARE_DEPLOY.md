@@ -1,5 +1,63 @@
 # Hướng dẫn triển khai Cloudflare Workers độc lập — INSPIRE HOMESTAY & COFFEE
 
+## Pipeline bắt buộc (không dùng OpenNext/@opennextjs/cloudflare)
+
+Repository này sử dụng **Vinext + Cloudflare Vite plugin**, không phải Next.js/OpenNext.
+Do đó không dùng `@opennextjs/cloudflare`, không dùng lệnh/adapter tạo `.open-next`,
+không dùng Next build preset và không dùng lệnh đọc `.next/server/middleware-manifest.json`.
+
+Lệnh build native của repository là `npm run build`. Lệnh này chạy Vinext/Vite và tạo:
+
+- `dist/server/index.js`
+- `dist/client/`
+- `dist/server/wrangler.json` (cấu hình local/dev)
+
+Đối với Workers Builds/CI, dùng cấu hình production riêng:
+
+| Setting | Giá trị |
+|---|---|
+| Root directory | `/` (repository root) |
+| Build command | `npm run build` |
+| Deploy command | `npx wrangler deploy --config wrangler.production.jsonc` |
+| Node.js | `22.13.0` hoặc mới hơn (khuyến nghị `22.22.0` nếu runtime có sẵn) |
+
+### Cấu hình production hiện tại
+
+- Worker: `inspire-homestay`
+- D1 binding: `DB`
+- D1 database: `inspire-homestay-db`
+- D1 database ID: `77cc3a07-ef05-4b1f-a93b-23b757c38374`
+- R2 binding: `BUCKET`
+- R2 bucket: `inspire-homestay-documents`
+- Custom-domain routes: intentionally disabled
+
+Migrations nằm trong `drizzle/` và được khai báo qua `migrations_dir` trên binding D1.
+Trước khi deploy production, apply migrations từ tài khoản Cloudflare đúng:
+
+```powershell
+npx wrangler d1 migrations apply inspire-homestay-db --remote --config wrangler.production.jsonc
+```
+
+Không apply migrations hoặc deploy cho tới khi đã xác nhận tài nguyên thuộc tài khoản
+được phép; không thay đổi INSPIRE AI.
+
+Không cấu hình Framework preset là Next.js/OpenNext; chọn custom/none nếu dashboard yêu cầu.
+Không thêm một bước build Next/OpenNext sau `npm run build`.
+Production deploy phải dùng `wrangler.production.jsonc`, không dùng
+`dist/server/wrangler.json` hoặc cấu hình Pages/Next/OpenNext.
+
+Bindings bắt buộc cho chức năng đầy đủ:
+
+- D1 binding `DB`, database được khai báo trong `wrangler.production.jsonc`.
+- R2 binding `BUCKET` để CCCD/biên lai và room-photo upload/get/delete hoạt động.
+  Tạo bucket riêng, giữ Public Access OFF, và thêm binding/bucket name thực tế.
+- `TRUST_CHATGPT_SITES_AUTH=false`.
+
+Cloudflare dashboard có thể hiển thị bindings riêng; bindings trong production
+Wrangler config phải khớp với binding name (`DB`, `BUCKET`) và không được trỏ tới
+database/bucket của dự án INSPIRE AI khác. Nếu dashboard bindings và file config
+cùng quản lý binding, dùng một nguồn chính thống nhất để tránh override.
+
 > **Lưu ý an toàn:** Không chạy `wrangler deploy` khi chưa hoàn tất kiểm tra backup, đồng bộ lịch đang bán và được Product Owner duyệt go-live.
 
 ---
